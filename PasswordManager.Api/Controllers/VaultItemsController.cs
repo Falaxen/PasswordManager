@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PasswordManager.Api.Dtos.VaultItems;
 using PasswordManager.Core;
 
 namespace PasswordManager.Api.Controllers;
@@ -17,7 +18,7 @@ public class VaultItemsController : ControllerBase
 
     // GET: api/vaultitems?tag=gry
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<object>>> GetAll([FromQuery] string? tag)
+    public async Task<ActionResult<IEnumerable<VaultItemListItemDto>>> GetAll([FromQuery] string? tag)
     {
         var query = _db.VaultItems
             .AsNoTracking()
@@ -34,8 +35,7 @@ public class VaultItemsController : ControllerBase
 
         var items = await query
             .OrderByDescending(i => i.UpdatedAt)
-            .Select(i => new
-            {
+            .Select(i => new VaultItemListItemDto(
                 i.Id,
                 i.Title,
                 i.AppUrl,
@@ -43,9 +43,9 @@ public class VaultItemsController : ControllerBase
                 i.Email,
                 i.IsCompromised,
                 i.UpdatedAt,
-                VaultName = i.Vault.Name,
-                Tags = i.ItemTags.Select(it => it.Tag.Name).ToList()
-            })
+                i.Vault.Name,
+                i.ItemTags.Select(it => it.Tag.Name).ToList()
+            ))
             .ToListAsync();
 
         return Ok(items);
@@ -53,7 +53,7 @@ public class VaultItemsController : ControllerBase
 
     // POST: api/vaultitems
     [HttpPost]
-    public async Task<ActionResult<object>> Create([FromBody] CreateVaultItemRequest request)
+    public async Task<ActionResult<CreateVaultItemResponse>> Create([FromBody] CreateVaultItemRequest request)
     {
         var vaultExists = await _db.Vaults.AnyAsync(v => v.Id == request.VaultId);
         if (!vaultExists)
@@ -103,23 +103,13 @@ public class VaultItemsController : ControllerBase
         _db.VaultItems.Add(item);
         await _db.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetAll), new { id = item.Id }, new
-        {
+        var response = new CreateVaultItemResponse(
             item.Id,
             item.Title,
-            VaultId = item.VaultId,
-            Tags = distinctTags
-        });
+            item.VaultId,
+            distinctTags
+        );
+
+        return CreatedAtAction(nameof(GetAll), new { id = item.Id }, response);
     }
 }
-
-public record CreateVaultItemRequest(
-    Guid VaultId,
-    string Title,
-    string? AppUrl,
-    string? Username,
-    string? Email,
-    string EncryptedPassword,
-    string? CustomFieldsJson,
-    List<string>? Tags
-);
