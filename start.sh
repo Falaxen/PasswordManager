@@ -29,6 +29,7 @@ dotnet ef database update \
   --startup-project PasswordManager.Api
 
 echo "==> 3/3  API  →  http://localhost:5274"
+echo "    Swagger   →  http://localhost:5274/swagger"
 echo "    Ctrl+C stops the API (Postgres stays up; use ./stop.sh to stop it)."
 echo
 dotnet run --project PasswordManager.Api

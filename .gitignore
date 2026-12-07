@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# lokalna ściąga do demo (nie commitować)
+demo-cheatsheet.txt
+
 # User-specific files
 *.rsuser
 *.suo
